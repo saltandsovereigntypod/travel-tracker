@@ -154,7 +154,8 @@ export function instantiate(data: TemplateData, tripId: string, newId: () => str
     .map((it) => {
       const values: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(it.values)) {
-        if (k === "__id") continue;
+        // __idea points at an idea in this space only; it means nothing in a copy.
+        if (k === "__id" || k === "__idea") continue;
         values[k] = relFields.has(k) ? asIds(v).filter((x) => map.has(x)).map((x) => map.get(x)!) : v;
       }
       const oldId = typeof it.values.__id === "string" ? it.values.__id : null;

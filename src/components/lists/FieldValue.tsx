@@ -7,6 +7,8 @@ import { Avatar } from "../ui/Fields";
 import { useEngine } from "./engine";
 import { asDate, asIds, asMoney, asPlace, asRepeat, checklistProgress, linkedItems, numericValue, rollupValue, type FieldDef, type ListDef, type ListItem } from "@/lib/fields";
 import { unitLabel } from "@/lib/costs";
+import { asFiles, fileKind, KIND_ICON } from "@/lib/files";
+import { pageStats, wordsLabel } from "@/lib/pages";
 import { formatDay, formatMoney, formatTime, hostname } from "@/lib/format";
 
 export function OptionChip({ label, color }: { label: string; color: string }) {
@@ -121,8 +123,18 @@ export function FieldValue({ field, item, list, compact }: { field: FieldDef; it
       return pg ? (
         <Link className="link-chip" href={`/trips/${trip?.id}/pages/${pg.id}`} onClick={(e) => e.stopPropagation()}>
           {pg.icon} {pg.title || "Untitled"}
+          {pageStats(pg.blocks).words >= 50 && <span className="muted"> · {wordsLabel(pageStats(pg.blocks).words)} words</span>}
         </Link>
       ) : null;
+    }
+    case "files": {
+      const files = asFiles(v);
+      if (!files.length) return null;
+      return compact || files.length > 3 ? (
+        <span className="nowrap" title={files.map((f) => f.name).join(", ")}>📎 {files.length === 1 ? files[0].name : `${files.length} files`}</span>
+      ) : (
+        <span className="row wrap" style={{ gap: 3 }}>{files.map((f) => <span key={f.path} className="link-chip">{KIND_ICON[fileKind(f)]} {f.name}</span>)}</span>
+      );
     }
     case "rollup": {
       const r = rollupValue(item, field, list, ctx, money);

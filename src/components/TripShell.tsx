@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Sun, Lightbulb, CalendarDays, Route, BedDouble, Wallet, Luggage, Map, NotebookPen,
-  Camera, Users, BookHeart, Settings2, MoreHorizontal, Loader2, WifiOff,
+  Camera, Users, BookHeart, LayoutDashboard, Settings2, MoreHorizontal, Loader2, WifiOff,
 } from "lucide-react";
 import clsx from "clsx";
 import { TopBar } from "./AppChrome";
@@ -30,6 +30,7 @@ export const MODULE_ICONS: Record<string, typeof Home> = {
   notes: NotebookPen,
   photos: Camera,
   scrapbook: BookHeart,
+  board: LayoutDashboard,
 };
 
 interface NavItem {

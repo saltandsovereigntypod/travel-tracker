@@ -7,6 +7,7 @@ import { useTrip } from "../TripProvider";
 import { EmptyState, Segmented } from "../ui/Fields";
 import { ListItemModal } from "./ItemModal";
 import { ListSettings } from "./ListSettings";
+import { ImportWriting } from "./ImportWriting";
 import { BoardView, CalendarView, CardsView, ChecklistView, MapListView, TableView, cardFieldChoices } from "./Views";
 import { CardOptions, useCardParts } from "../ui/CardOptions";
 import { useEngine } from "./engine";
@@ -132,6 +133,7 @@ function ListPageInner({ listId }: { listId: string }) {
             <Search size={15} />
             <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label={`Search ${list.name}`} />
           </div>
+          {canEdit && <ImportWriting list={list} items={all} />}
           <button className="btn" onClick={() => setSettings(true)} aria-label="Fields and settings"><Settings2 size={15} /> <span className="hide-phone">Fields</span></button>
         </div>
       </div>

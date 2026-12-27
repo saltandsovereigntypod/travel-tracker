@@ -36,6 +36,8 @@ export interface Voice {
     notesPlaceholder: string;
     schedule: string;
     costLabel: string;
+    /** A list template ideas can become items of, e.g. "episodes": shows "Make it an episode". */
+    makeInto?: string;
   };
   checklists: { hint: string; groupPlaceholder: string; minePlaceholder: string; whoBrings: string; suggestions: Record<string, string[]> };
   notes: { hint: string; journalEmpty: string; journalPrompt: string };
@@ -281,6 +283,7 @@ export const VOICES: Record<string, Voice> = {
       notesPlaceholder: "The angle, questions to ask, sources…",
       schedule: "Schedule it",
       costLabel: "Rough cost to make",
+      makeInto: "episodes",
     },
     checklists: {
       hint: "Production checklists the whole team shares, and a private list just for you.",
