@@ -8,7 +8,7 @@ import { useCreatePage } from "../pages/usePageDoc";
 import { useUploadFiles } from "../ui/files";
 import { readScriptFile } from "@/lib/script-import";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
-import type { ListDef, ListItem } from "@/lib/fields";
+import { statusField, type ListDef, type ListItem } from "@/lib/fields";
 
 /**
  * Bring a back catalogue in at once: each Word, Markdown or text file becomes one item
@@ -25,6 +25,9 @@ export function ImportWriting({ list, items }: { list: ListDef; items: ListItem[
   const pageField = list.fields.find((f) => f.type === "page");
   const filesField = list.fields.find((f) => f.type === "files");
   if (!pageField) return null;
+  // New items start at the first stage (Idea/Draft), like items added by hand.
+  const sf = statusField(list);
+  const start = sf ? { [sf.id]: (sf.options?.find((o) => o.kind === "todo") ?? sf.options?.[0])?.id ?? null } : {};
   const icon = PAGE_TEMPLATES.find((t) => t.key === pageField.pageTemplate)?.icon ?? "📄";
 
   async function run(files: File[]) {
@@ -39,14 +42,14 @@ export function ImportWriting({ list, items }: { list: ListDef; items: ListItem[
         if (read) {
           const page = await createPage(null, { title: read.title, icon, ...(read.blocks.length ? { blocks: read.blocks } : {}) }, { open: false, linkInParent: false });
           if (!page) continue;
-          await insert("list_items", { list_id: list.id, title: read.title, values: { [pageField!.id]: page.id }, sort_order: ++order });
+          await insert("list_items", { list_id: list.id, title: read.title, values: { ...start, [pageField!.id]: page.id }, sort_order: ++order });
           made++;
         } else if (filesField) {
           const title = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || file.name;
-          const item = await insert("list_items", { list_id: list.id, title, values: {}, sort_order: ++order });
+          const item = await insert("list_items", { list_id: list.id, title, values: { ...start }, sort_order: ++order });
           if (!item) continue;
           const refs = await upload([file], `items/${item.id}`);
-          if (refs.length) await update("list_items", item.id, { values: { [filesField.id]: refs } });
+          if (refs.length) await update("list_items", item.id, { values: { ...start, [filesField.id]: refs } });
           attached++;
         } else skipped.push(file.name);
       } catch {

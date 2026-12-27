@@ -116,6 +116,7 @@ export function ListItemModal({ list, item, onClose }: { list: ListDef; item: Li
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => title !== live.title && update("list_items", live.id, { title })}
         />
+        <BoardLinks list={list} item={live} onNavigate={onClose} />
         {feeds.length > 0 && (
           <div className="feeds-row" title="Where this shows up automatically">
             <span className="tiny muted">Feeds:</span>
