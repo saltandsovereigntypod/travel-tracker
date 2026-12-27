@@ -107,6 +107,9 @@ export interface ListItem {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  /** Public one-sheet link, when turned on, and the fields it shows. */
+  share_token?: string | null;
+  share_fields?: string[];
 }
 
 export interface MoneyValue extends CostFields {

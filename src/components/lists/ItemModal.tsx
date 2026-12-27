@@ -14,6 +14,7 @@ import { embedFor } from "@/lib/embeds";
 import { PaymentPanel } from "../sections/Payments";
 import { FieldInput, LinkPicker } from "./FieldInput";
 import { FieldValue } from "./FieldValue";
+import { OneSheetButton } from "./OneSheet";
 import { listHref, useEngine } from "./engine";
 import { useCommitItem } from "./automation";
 import {
@@ -289,6 +290,7 @@ function BoardLinks({ list, item, onNavigate }: { list: ListDef; item: ListItem;
           <ListOrdered size={14} /> Cue cards{cues?.blocks.length ? <span className="tiny muted"> · {clock(runTimes(cues.blocks).total)}</span> : null}
         </Link>
       )}
+      <OneSheetButton key={item.id} list={list} item={item} />
     </div>
   );
 }
