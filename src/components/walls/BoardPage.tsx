@@ -3,12 +3,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, LayoutDashboard, ListOrdered } from "lucide-react";
+import { ChevronLeft, LayoutDashboard, ListOrdered, Network } from "lucide-react";
 import { useTrip } from "../TripProvider";
 import { ModuleTitle } from "../ModuleTitle";
 import { EmptyState, Segmented } from "../ui/Fields";
 import { Wall } from "./Wall";
 import { CueCards } from "./CueCards";
+import { ConnectionMap } from "./ConnectionMap";
 import { hasCues } from "@/lib/walls";
 
 /** /board is the space's wall; /board?item=… is one item's moodboard (and cue cards for episodes). */
@@ -26,6 +27,7 @@ function Inner() {
   const router = useRouter();
   const itemId = params.get("item");
   const tab = params.get("tab") === "cues" ? "cues" : "mood";
+  const wallTab = params.get("tab") === "map" ? "map" : "wall";
 
   if (!itemId) {
     const podcast = template.kind === "podcast";
@@ -35,17 +37,31 @@ function Inner() {
           <div>
             <ModuleTitle id="board" fallback="Board" />
             <p>
-              {podcast
-                ? "Pin research as you find it: articles, clips, quotes, pictures. Join ideas with arrows, then send cards to the episode or guest they belong to."
-                : "A pinboard for inspiration and research. Drop in pictures, links and notes, join them with arrows, and send cards to the item they belong to."}
+              {wallTab === "map"
+                ? "Everything linked to everything: each list is a column, each line a link. Tap an item to light up what it touches."
+                : podcast
+                  ? "Pin research as you find it: articles, clips, quotes, pictures. Join ideas with arrows, then send cards to the episode or guest they belong to."
+                  : "A pinboard for inspiration and research. Drop in pictures, links and notes, join them with arrows, and send cards to the item they belong to."}
             </p>
           </div>
+          <Segmented
+            value={wallTab}
+            onChange={(v) => router.replace(`/trips/${tripId}/board${v === "map" ? "?tab=map" : ""}`, { scroll: false })}
+            options={[
+              { value: "wall", label: <><LayoutDashboard size={14} /> Wall</> },
+              { value: "map", label: <><Network size={14} /> Connections</> },
+            ]}
+          />
         </div>
-        <Wall
-          kind="research"
-          itemId={null}
-          empty={<EmptyState icon={<LayoutDashboard />} title="An empty wall">Add a note, a picture or a link, or paste one straight in.</EmptyState>}
-        />
+        {wallTab === "map" ? (
+          <ConnectionMap />
+        ) : (
+          <Wall
+            kind="research"
+            itemId={null}
+            empty={<EmptyState icon={<LayoutDashboard />} title="An empty wall">Add a note, a picture or a link, or paste one straight in.</EmptyState>}
+          />
+        )}
       </div>
     );
   }
