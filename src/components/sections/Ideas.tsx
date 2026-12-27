@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ThumbsUp, ThumbsDown, MessageCircle, Plus, ExternalLink, CalendarPlus, MapPin, Lightbulb, Trash2, Pencil, Undo2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ThumbsUp, ThumbsDown, MessageCircle, Plus, ExternalLink, CalendarPlus, ListPlus, MapPin, Lightbulb, Trash2, Pencil, Undo2 } from "lucide-react";
 import clsx from "clsx";
 import { LinkedMemories } from "../memories/Memories";
 import { useTrip } from "../TripProvider";
@@ -22,6 +23,8 @@ import { formatDay, formatMoney, hostname, normalizeUrl, tripDays } from "@/lib/
 import type { Idea, IdeaStatus, ItineraryItem, Place } from "@/lib/types";
 import { Check } from "lucide-react";
 import { usePencil } from "./pencil";
+import type { ListItem } from "@/lib/fields";
+import { valuesFromIdea } from "@/lib/idea-to-item";
 
 type Filter = "all" | "tovote" | IdeaStatus;
 
@@ -208,6 +211,7 @@ function IdeaCard({ idea, compact, onOpen, onSchedule }: { idea: Idea; compact?:
   const comments = useCommentCount("idea", idea.id);
   const cat = categoryOf(idea.category);
   const voters = rows.idea_votes.filter((v) => v.idea_id === idea.id && v.value > 0).map((v) => v.user_id);
+  const make = useMakeInto(idea);
 
   return (
     <article className={clsx("card idea-card card-hover", `status-${idea.status}`)}>
@@ -229,7 +233,9 @@ function IdeaCard({ idea, compact, onOpen, onSchedule }: { idea: Idea; compact?:
               {idea.title}
             </h3>
           </button>
-          {idea.status === "planned" && <span className="chip chip-ok">Planned</span>}
+          {make?.made ? (
+            <span className="chip chip-ok">{make.list.icon} {make.noun}</span>
+          ) : idea.status === "planned" && <span className="chip chip-ok">Planned</span>}
           {idea.status === "maybe" && <span className="chip chip-2">Maybe</span>}
           {idea.status !== "planned" && everyoneIn && <span className="chip badge-in"><Check size={12} /> Everyone&apos;s in</span>}
         </div>
@@ -272,9 +278,14 @@ function IdeaCard({ idea, compact, onOpen, onSchedule }: { idea: Idea; compact?:
           <MessageCircle size={14} /> {comments || ""}
         </button>}
         <div className="grow" />
+        {show("schedule") && make && !make.made && idea.status !== "planned" && idea.status !== "passed" && (
+          <button className="btn btn-sm btn-ghost" onClick={make.run} title={make.label}>
+            <ListPlus size={15} /> {!compact && make.short}
+          </button>
+        )}
         {show("schedule") && canEdit && idea.status !== "planned" && (
           <button className="btn btn-sm btn-ghost" onClick={onSchedule} title={voice.ideas.schedule}>
-            <CalendarPlus size={15} /> {!compact && "Schedule"}
+            <CalendarPlus size={15} /> {!compact && !make && "Schedule"}
           </button>
         )}
       </div>}
@@ -353,12 +364,17 @@ function IdeaDetails({ idea, onSchedule }: { idea: Idea; onSchedule: () => void 
   const down = rows.idea_votes.filter((v) => v.idea_id === idea.id && v.value < 0).map((v) => v.user_id);
   const where = mapsLink(idea.location);
   const status = { open: "New", maybe: "Maybe", planned: "Planned", passed: "Passed" }[idea.status];
+  const make = useMakeInto(idea);
+  const plan = rows.itinerary_items.find((i) => i.idea_id === idea.id);
   return (
     <div className="detail">
       {idea.image_url && <div className="detail-photo" style={{ backgroundImage: `url("${idea.image_url.replace(/"/g, "")}")` }} />}
       <div className="row wrap" style={{ gap: 6 }}>
         <span className="chip">{cat.emoji} {cat.label}</span>
-        <span className={idea.status === "planned" ? "chip chip-ok" : "chip chip-muted"}>{status}</span>
+        {!make?.made && <span className={idea.status === "planned" ? "chip chip-ok" : "chip chip-muted"}>{status}</span>}
+        {make?.made && (
+          <Link className="chip chip-ok" href={make.href!}>{make.list.icon} {make.noun}: {make.made.title || "Untitled"}</Link>
+        )}
       </div>
       {idea.description && <p className="detail-notes">{idea.description}</p>}
       <div className="detail-grid">
@@ -390,15 +406,23 @@ function IdeaDetails({ idea, onSchedule }: { idea: Idea; onSchedule: () => void 
           </span>
         </div>
       </div>
-      {canEdit && idea.status !== "planned" && (
-        <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={onSchedule}><CalendarPlus size={15} /> {voice.ideas.schedule}</button>
+      {(make || (canEdit && idea.status !== "planned")) && (
+        <div className="row wrap" style={{ gap: 8 }}>
+          {make && (make.made ? (
+            <Link className="btn" href={make.href!}><ListPlus size={15} /> Open the {make.noun.toLowerCase()}</Link>
+          ) : (
+            <button className="btn btn-primary" onClick={make.run}><ListPlus size={15} /> {make.label}</button>
+          ))}
+          {canEdit && idea.status !== "planned" && (
+            <button className={make && !make.made ? "btn" : "btn btn-primary"} onClick={onSchedule}><CalendarPlus size={15} /> {voice.ideas.schedule}</button>
+          )}
+        </div>
       )}
-      {canEdit && idea.status === "planned" && (
+      {canEdit && idea.status === "planned" && (plan || !make?.made) && (
         <button
           className="btn"
           style={{ alignSelf: "flex-start" }}
           onClick={async () => {
-            const plan = rows.itinerary_items.find((i) => i.idea_id === idea.id);
             if (plan) await backToIdeas(plan);
             else await update("ideas", idea.id, { status: "open" });
           }}
@@ -429,7 +453,8 @@ function IdeaForm({ existing, onDone }: { existing: Idea | null; onDone: () => v
           location: existing.location ?? {},
           status: existing.status,
         }
-      : blankIdea,
+      : // Start on this space's own first category (a podcast's "Topic", not a trip's "Activity").
+        { ...blankIdea, category: voice.ideaCategories.some((c) => c.id === blankIdea.category) ? blankIdea.category : voice.ideaCategories[0]?.id ?? "other" },
   );
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const near = trip?.lat != null && trip?.lng != null ? { lat: trip.lat, lng: trip.lng } : null;
@@ -499,6 +524,47 @@ function IdeaForm({ existing, onDone }: { existing: Idea | null; onDone: () => v
           </fieldset>
     </form>
   );
+}
+
+const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
+
+/**
+ * Ideas that can become an item in a list made from a template (a podcast's episode ideas
+ * become Episodes). Returns null when this space has no such list or the person can't add to it.
+ * The item keeps a hidden link back to its idea (values.__idea) so each shows the other.
+ */
+export function useMakeInto(idea: Idea) {
+  const { rows, voice, canEdit, insert, update, tripId } = useTrip();
+  const router = useRouter();
+  const toast = useToast();
+  const key = voice.ideas.makeInto;
+  const list = key ? rows.lists.find((l) => (l.settings as { template?: string })?.template === key) : undefined;
+  if (!list) return null;
+  const noun = String((list.settings as { titleLabel?: string }).titleLabel || "Item");
+  const made = rows.list_items.find((i) => i.list_id === list.id && i.values.__idea === idea.id);
+  if (!made && !canEdit) return null;
+  const href = (item: ListItem) => `/trips/${tripId}/lists/${list.id}?item=${item.id}`;
+  const run = async () => {
+    const item = await insert("list_items", {
+      list_id: list.id,
+      title: idea.title,
+      values: valuesFromIdea(list, idea),
+      sort_order: Math.max(0, ...rows.list_items.filter((i) => i.list_id === list.id).map((i) => i.sort_order)) + 1,
+    });
+    if (!item) return;
+    await update("ideas", idea.id, { status: "planned" });
+    toast.success(`"${idea.title}" is now ${article(noun)} ${noun.toLowerCase()}. Its votes and comments stay with the idea.`);
+    router.push(href(item));
+  };
+  return {
+    list,
+    noun,
+    made,
+    href: made ? href(made) : null,
+    label: `Make it ${article(noun)} ${noun.toLowerCase()}`,
+    short: noun,
+    run,
+  };
 }
 
 /** Turn an idea into an itinerary plan (shared by the Schedule button and drag-to-day). */

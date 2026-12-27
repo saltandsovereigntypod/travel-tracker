@@ -191,7 +191,8 @@ export function ListItemModal({ list, item, onClose }: { list: ListDef; item: Li
 
 /** Read view: filled-in fields, links both ways, money and comments. */
 function ItemDetails({ list, item, total, income, onNavigate }: { list: ListDef; item: ListItem; total: number | null; income: number | null; onNavigate: () => void }) {
-  const { tripId } = useTrip();
+  const { tripId, rows, voice } = useTrip();
+  const fromIdea = typeof item.values.__idea === "string" ? rows.ideas.find((i) => i.id === item.values.__idea) : undefined;
   const { ctx } = useEngine();
   const feeds = itemFeeds(item, list);
   const filled = list.fields.filter((f) => {
@@ -205,6 +206,11 @@ function ItemDetails({ list, item, total, income, onNavigate }: { list: ListDef;
     <div className="detail">
       <div className="row wrap" style={{ gap: 6 }}>
         <Link className="chip chip-muted" href={listHref(tripId, list.id)} onClick={onNavigate}>{list.icon} {list.name}</Link>
+        {fromIdea && (
+          <Link className="chip chip-2" href={`/trips/${tripId}/ideas`} onClick={onNavigate} title="Votes and comments are on the idea">
+            💡 From {voice.ideas.thing}: {fromIdea.title}
+          </Link>
+        )}
         {feeds.map((f) => <span key={f} className="feed-chip">{f}</span>)}
       </div>
       <div className="detail-fields">
