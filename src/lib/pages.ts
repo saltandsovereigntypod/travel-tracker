@@ -295,3 +295,14 @@ export function pageText(page: Pick<Page, "blocks">, max = 160): string {
     .replace(/[*_~`]/g, "");
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
+
+/** Words on a page and roughly how long it takes to read aloud (about 150 words a minute). */
+export function pageStats(blocks: DocBlock[]): { words: number; minutes: number } {
+  let words = 0;
+  for (const b of blocks) {
+    for (const s of [b.text, b.body, b.caption]) if (s) words += s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  }
+  return { words, minutes: words ? Math.max(1, Math.round(words / 150)) : 0 };
+}
+
+export const wordsLabel = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));

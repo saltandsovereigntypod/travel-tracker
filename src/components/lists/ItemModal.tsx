@@ -7,6 +7,9 @@ import { LinkedMemories } from "../memories/Memories";
 import { useTrip } from "../TripProvider";
 import { Modal } from "../ui/Modal";
 import { CommentThread } from "../sections/Comments";
+import { FileList, LinkEmbed } from "../ui/files";
+import { asFiles } from "@/lib/files";
+import { embedFor } from "@/lib/embeds";
 import { PaymentPanel } from "../sections/Payments";
 import { FieldInput, LinkPicker } from "./FieldInput";
 import { FieldValue } from "./FieldValue";
@@ -226,6 +229,13 @@ function ItemDetails({ list, item, total, income, onNavigate }: { list: ListDef;
                 </span>
               ) : f.type === "longtext" ? (
                 <p className="detail-notes small">{String(item.values[f.id] ?? "")}</p>
+              ) : f.type === "files" ? (
+                <FileList files={asFiles(item.values[f.id])} big />
+              ) : f.type === "url" && embedFor(String(item.values[f.id] ?? "")) ? (
+                <div className="stack" style={{ gap: 6 }}>
+                  <FieldValue field={f} item={item} list={list} />
+                  <LinkEmbed url={String(item.values[f.id])} title={`${item.title} – ${f.name}`} />
+                </div>
               ) : (
                 <FieldValue field={f} item={item} list={list} />
               )}

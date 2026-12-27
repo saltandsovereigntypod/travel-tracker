@@ -10,6 +10,8 @@ import { useTrip } from "../TripProvider";
 import { PersonPicker, PlaceSearch } from "../ui/Fields";
 import { CostEditor, costValueFrom, type CostValue } from "../ui/CostEditor";
 import { OptionChip } from "./FieldValue";
+import { FilesInput } from "../ui/files";
+import { asFiles } from "@/lib/files";
 import { useEngine } from "./engine";
 import {
   asDate, asIds, asMoney, asPlace, asRepeat, itemParticipants, OPTION_COLORS, fid,
@@ -161,6 +163,8 @@ export function FieldInput({
       return null;
     case "checklist":
       return <ChecklistInput field={field} value={v} disabled={disabled} onChange={onChange} />;
+    case "files":
+      return <FilesInput value={asFiles(v)} disabled={disabled} onChange={onChange} folder={`items/${item.id}`} />;
     case "page":
       return <PageInput field={field} item={item} list={list} disabled={disabled} onChange={onChange} />;
     case "repeat": {

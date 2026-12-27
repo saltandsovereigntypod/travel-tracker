@@ -8,7 +8,7 @@ import { Modal } from "../ui/Modal";
 import { Field } from "../ui/Fields";
 import { useEngine } from "./engine";
 import {
-  FIELD_TYPES, OPTION_COLORS, fid, fieldTypeMeta, linkPaths, linkTarget, newField, stepsFromText, stepsToText,
+  FIELD_TYPES, OPTION_COLORS, coverField, fid, fieldTypeMeta, linkPaths, linkTarget, newField, stepsFromText, stepsToText,
   type Cadence, type FieldDef, type FieldOption, type FieldType, type ListDef, type OptionKind, type RollupOp,
 } from "@/lib/fields";
 import { useToast } from "../ui/Toast";
@@ -273,6 +273,7 @@ function FieldOptions({ field, list, onPatch, onDelete }: { field: FieldDef; lis
           </select>
         </Field>
       )}
+      {field.type === "files" && <CoverToggle field={field} list={list} />}
       {field.type === "place" && (
         <label className="row small"><input type="checkbox" checked={field.feeds?.map !== false} onChange={(e) => onPatch({ feeds: { ...field.feeds, map: e.target.checked } })} /> Pin on the map</label>
       )}
@@ -346,5 +347,20 @@ function TemplateUpdate({ list, templateKey }: { list: ListDef; templateKey: str
         Add {missing.length === 1 ? "it" : "them"}
       </button>
     </div>
+  );
+}
+
+function CoverToggle({ field, list }: { field: FieldDef; list: ListDef }) {
+  const { update } = useTrip();
+  const on = coverField(list)?.id === field.id;
+  return (
+    <label className="row small">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => update("lists", list.id, { settings: { ...list.settings, coverField: e.target.checked ? field.id : "none" } })}
+      />
+      Show its first image as the cover on cards and boards
+    </label>
   );
 }

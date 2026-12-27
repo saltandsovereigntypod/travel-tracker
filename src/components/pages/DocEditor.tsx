@@ -1,5 +1,6 @@
 "use client";
 
+import { textToBlocks } from "@/lib/script-import";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -65,6 +66,7 @@ function DocText({
   focused,
   onText,
   onKeyDown,
+  onPaste,
   register,
 }: {
   block: DocBlock;
@@ -74,6 +76,7 @@ function DocText({
   focused: boolean;
   onText: (text: string, el: HTMLTextAreaElement) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   register: (el: HTMLTextAreaElement | null) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
@@ -115,6 +118,7 @@ function DocText({
         placeholder={placeholder}
         onChange={(e) => onText(e.target.value, e.target)}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         aria-label={placeholder || "Text"}
         spellCheck
       />
@@ -213,6 +217,28 @@ export function DocEditor({ page, blocks, api, canEdit }: { page: Page; blocks: 
     if (text.startsWith("/") && !text.includes("\n") && text.length <= 24) setMenu({ id: b.id, mode: "slash" });
     else if (menu?.mode === "slash" && menu.id === b.id) setMenu(null);
     api.set({ ...b, text });
+  }
+
+  /** Pasting several paragraphs (a whole script) splits them into blocks: headings, bullets, paragraphs. */
+  function onPaste(e: React.ClipboardEvent<HTMLTextAreaElement>, b: DocBlock) {
+    const pasted = e.clipboardData.getData("text/plain");
+    if (!pasted.includes("\n")) return;
+    const parts = textToBlocks(pasted);
+    if (parts.length < 2) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const t = b.text ?? "";
+    const before = t.slice(0, el.selectionStart);
+    const after = t.slice(el.selectionEnd);
+    const [first, ...rest] = parts;
+    api.set({ ...b, text: before + (first.text ?? "") });
+    let prev = b.id;
+    rest.forEach((nb, k) => {
+      const blk = k === rest.length - 1 && after ? { ...nb, text: (nb.text ?? "") + after } : nb;
+      api.insertAfter(prev, blk);
+      prev = blk.id;
+    });
+    focusBlock(prev, (rest[rest.length - 1]?.text ?? "").length);
   }
 
   function wrapSelection(b: DocBlock, el: HTMLTextAreaElement, mark: string) {
@@ -412,6 +438,7 @@ export function DocEditor({ page, blocks, api, canEdit }: { page: Page; blocks: 
         placeholder={placeholderFor(b, isFocused)}
         onText={(v) => onText(b, v)}
         onKeyDown={(e) => onKeyDown(e, b, i)}
+        onPaste={(e) => onPaste(e, b)}
         register={register(b.id)}
       />
     );

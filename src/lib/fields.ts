@@ -28,7 +28,8 @@ export type FieldType =
   | "rollup"
   | "repeat"
   | "checklist"
-  | "page";
+  | "page"
+  | "files";
 
 export type OptionKind = "todo" | "doing" | "done" | "cancelled";
 
@@ -135,6 +136,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; icon: string; feeds?
   { type: "people", label: "People", icon: "👥", feeds: "Assignments & splits", group: "People & places" },
   { type: "place", label: "Place", icon: "📍", feeds: "Map", group: "People & places" },
   { type: "url", label: "Link", icon: "🔗", group: "People & places" },
+  { type: "files", label: "Files & media", icon: "📎", group: "Basics" },
   { type: "email", label: "Email", icon: "✉", group: "People & places" },
   { type: "phone", label: "Phone", icon: "☎", group: "People & places" },
   { type: "relation", label: "Link to another list", icon: "↔", feeds: "Both lists", group: "Connections" },
@@ -304,6 +306,13 @@ export function itemPeople(item: ListItem, list: ListDef): string[] {
 export function itemParticipants(item: ListItem, list: ListDef, going: string[]): string[] {
   const people = list.fields.filter((f) => f.type === "people").flatMap((f) => asIds(item.values[f.id]));
   return people.length ? [...new Set(people)] : going;
+}
+
+/** The files field whose first image is an item's cover on cards and boards (settings.coverField; first files field by default). */
+export function coverField(list: ListDef): FieldDef | undefined {
+  const pick = (list.settings as { coverField?: string })?.coverField;
+  if (pick === "none") return undefined;
+  return list.fields.find((f) => f.type === "files" && f.id === pick) ?? list.fields.find((f) => f.type === "files");
 }
 
 export function statusField(list: ListDef): FieldDef | undefined {

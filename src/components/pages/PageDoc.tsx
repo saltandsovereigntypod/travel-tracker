@@ -12,7 +12,7 @@ import { CommentThread } from "../sections/Comments";
 import { shrinkImage } from "../sections/Photos";
 import { DocEditor } from "./DocEditor";
 import { useCreatePage, useDeletePage, usePageDoc } from "./usePageDoc";
-import { breadcrumbs, childPages } from "@/lib/pages";
+import { breadcrumbs, childPages, pageStats } from "@/lib/pages";
 import { timeAgo } from "@/lib/format";
 import { friendlyError, supabase } from "@/lib/supabase";
 
@@ -106,6 +106,7 @@ export function PageDoc({ pageId }: { pageId: string }) {
   }
 
   const del = deletePage(page.id);
+  const stats = pageStats(doc.blocks);
 
   return (
     <article className="doc">
@@ -168,6 +169,7 @@ export function PageDoc({ pageId }: { pageId: string }) {
         )}
         <p className="tiny muted doc-meta">
           Edited {timeAgo(page.updated_at)}{page.updated_by && <> by {nameOf(page.updated_by)}</>}
+          {stats.words > 0 && <> · {stats.words.toLocaleString()} words · about {stats.minutes} min read aloud</>}
         </p>
       </div>
 
