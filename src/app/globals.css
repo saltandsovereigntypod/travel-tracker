@@ -1205,3 +1205,8 @@ input[type="checkbox"].switch:checked { background: var(--accent); }
 .files-input > .btn { align-self: flex-start; }
 .embed-frame { max-width: 100%; }
 .item-embed { margin-top: 8px; }
+.item-card.has-cover { padding-top: 0; overflow: hidden; }
+.item-cover { margin: 0 -1.1rem; aspect-ratio: 16 / 10; background: center / cover no-repeat color-mix(in srgb, var(--ink) 6%, transparent); }
+.item-cover.video { aspect-ratio: 16 / 9; }
+.board-col .item-card.has-cover .item-cover { margin: 0 -0.75rem; aspect-ratio: 16 / 9; }
+@media (max-width: 720px) { .item-cover { margin: 0 -0.95rem; } .board-col .item-card.has-cover .item-cover { margin: 0 -0.75rem; } }

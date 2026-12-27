@@ -9,7 +9,10 @@ import clsx from "clsx";
 import { useTrip } from "../TripProvider";
 import { EmptyState } from "../ui/Fields";
 import { FieldValue } from "./FieldValue";
-import { asPlace, isDone, itemFeeds, statusField, type FieldDef, type ListDef, type ListItem } from "@/lib/fields";
+import { asFiles, firstImage } from "@/lib/files";
+import { thumbnailFor } from "@/lib/embeds";
+import { useFileUrl } from "../ui/files";
+import { asPlace, coverField, isDone, itemFeeds, statusField, type FieldDef, type ListDef, type ListItem } from "@/lib/fields";
 import { boardColumns, itemsByDay, monthGrid } from "@/lib/views";
 import { formatDayLong, todayString } from "@/lib/format";
 
@@ -76,8 +79,10 @@ export function CardsView({ list, items, onOpen, look }: ViewProps & { look?: Ca
 
 export function ItemCard({ list, item, fields, status, onOpen, dragHandle, feeds: showFeeds = true }: { list: ListDef; item: ListItem; fields: FieldDef[]; status?: FieldDef; onOpen: () => void; dragHandle?: React.ReactNode; feeds?: boolean }) {
   const feeds = showFeeds ? itemFeeds(item, list) : [];
+  const cover = useItemCover(list, item);
   return (
-    <div className="card item-card" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
+    <div className={clsx("card item-card", cover && "has-cover")} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
+      {cover && <div className={clsx("item-cover", cover.video && "video")} style={{ backgroundImage: `url("${cover.src.replace(/"/g, "")}")` }} aria-hidden />}
       <div className="row-between" style={{ alignItems: "flex-start" }}>
         <strong>{item.title || "Untitled"}</strong>
         {status && <FieldValue field={status} item={item} list={list} compact />}
@@ -93,6 +98,24 @@ export function ItemCard({ list, item, fields, status, onOpen, dragHandle, feeds
       {feeds.length > 0 && <div className="feeds-row">{feeds.map((f) => <span key={f} className="feed-chip">{f}</span>)}</div>}
     </div>
   );
+}
+
+/**
+ * The picture on top of a card: the first image in the list's cover field (cover art,
+ * a thumbnail, a guest's photo), or else a YouTube thumbnail from one of its links.
+ */
+export function useItemCover(list: ListDef, item: ListItem): { src: string; video?: boolean } | null {
+  const cf = coverField(list);
+  const img = cf ? firstImage(asFiles(item.values[cf.id])) : undefined;
+  const url = useFileUrl(img?.path);
+  if (img) return url ? { src: url } : null;
+  if ((list.settings as { coverField?: string })?.coverField === "none") return null;
+  for (const f of list.fields) {
+    if (f.type !== "url") continue;
+    const t = thumbnailFor(item.values[f.id] as string | undefined);
+    if (t) return { src: t, video: true };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- board
