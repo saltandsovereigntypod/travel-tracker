@@ -1,5 +1,6 @@
 "use client";
 
+import { hasCues } from "@/lib/walls";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronUp, ChevronDown, Trash2, Plus, X } from "lucide-react";
@@ -88,6 +89,16 @@ export function ListSettings({ list, open, onClose }: { list: ListDef; open: boo
             When an item is marked done, record its payment automatically
           </label>
         )}
+
+        <label className="row small" style={{ marginTop: "0.6rem" }}>
+          <input
+            type="checkbox"
+            checked={hasCues(list)}
+            disabled={!canEdit}
+            onChange={(e) => update("lists", list.id, { settings: { ...list.settings, cues: e.target.checked } })}
+          />
+          Give each item cue cards (a running order you can time and print)
+        </label>
 
         {templateKey && canEdit && <TemplateUpdate list={list} templateKey={templateKey} />}
 

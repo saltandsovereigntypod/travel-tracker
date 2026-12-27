@@ -19,11 +19,12 @@ import { resolveTheme } from "@/lib/themes";
 import { defaultPageLayout, isUntouchedTripLayout, pageToBoard } from "@/lib/blocks";
 import { resolveModules, templateFor, type ResolvedModule, type SpaceTemplate } from "@/lib/spaces";
 import { voiceFor, type Voice } from "@/lib/voice";
+import type { Board } from "@/lib/walls";
 
 export type TableName =
   | "ideas" | "idea_votes" | "plan_votes" | "day_versions" | "day_version_votes" | "itinerary_items" | "flights" | "stays" | "expenses"
   | "packing_items" | "notes" | "photos" | "comments" | "trip_members" | "trip_invites"
-  | "lists" | "list_items" | "pages";
+  | "lists" | "list_items" | "pages" | "boards";
 
 interface Rows {
   ideas: Idea[];
@@ -44,6 +45,7 @@ interface Rows {
   lists: ListDef[];
   list_items: ListItem[];
   pages: Page[];
+  boards: Board[];
 }
 
 type RowOf<T extends TableName> = Rows[T][number];
@@ -51,14 +53,14 @@ type RowOf<T extends TableName> = Rows[T][number];
 const TABLES: TableName[] = [
   "ideas", "idea_votes", "plan_votes", "day_versions", "day_version_votes", "itinerary_items", "flights", "stays", "expenses",
   "packing_items", "notes", "photos", "comments", "trip_members", "trip_invites",
-  "lists", "list_items", "pages",
+  "lists", "list_items", "pages", "boards",
 ];
 const LIVE_TABLES = TABLES.filter((t) => t !== "trip_invites");
 
 const emptyRows = (): Rows => ({
   ideas: [], idea_votes: [], plan_votes: [], day_versions: [], day_version_votes: [], itinerary_items: [], flights: [], stays: [], expenses: [],
   packing_items: [], notes: [], photos: [], comments: [], trip_members: [], trip_invites: [],
-  lists: [], list_items: [], pages: [],
+  lists: [], list_items: [], pages: [], boards: [],
 });
 
 function keyOf(table: TableName, row: Record<string, unknown>): string {

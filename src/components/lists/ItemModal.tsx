@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Trash2, ArrowUpRight, Link2, Pencil } from "lucide-react";
+import { Trash2, ArrowUpRight, Link2, Pencil, LayoutDashboard, ListOrdered } from "lucide-react";
 import { LinkedMemories } from "../memories/Memories";
 import { useTrip } from "../TripProvider";
 import { Modal } from "../ui/Modal";
 import { CommentThread } from "../sections/Comments";
 import { FileList, LinkEmbed } from "../ui/files";
+import { clock, hasCues, runTimes } from "@/lib/walls";
 import { asFiles } from "@/lib/files";
 import { embedFor } from "@/lib/embeds";
 import { PaymentPanel } from "../sections/Payments";
@@ -216,6 +217,7 @@ function ItemDetails({ list, item, total, income, onNavigate }: { list: ListDef;
         )}
         {feeds.map((f) => <span key={f} className="feed-chip">{f}</span>)}
       </div>
+      <BoardLinks list={list} item={item} onNavigate={onNavigate} />
       <div className="detail-fields">
         {filled.map((f) => (
           <div key={f.id} className="detail-field">
@@ -266,4 +268,26 @@ function ItemDetails({ list, item, total, income, onNavigate }: { list: ListDef;
 /** Made by this person in the last few seconds (so it should open ready to fill in). */
 function justMadeBy(item: { created_by: string | null; created_at: string }, me: string | null | undefined): boolean {
   return !!me && item.created_by === me && Date.now() - new Date(item.created_at).getTime() < 20_000;
+}
+
+/** Buttons to the item's moodboard and (for episodes) cue cards, with how much is on each. */
+function BoardLinks({ list, item, onNavigate }: { list: ListDef; item: ListItem; onNavigate: () => void }) {
+  const { tripId, rows } = useTrip();
+  const mood = rows.boards.find((b) => b.kind === "mood" && b.item_id === item.id);
+  const cues = rows.boards.find((b) => b.kind === "cues" && b.item_id === item.id);
+  const withCues = hasCues(list);
+  const base = `/trips/${tripId}/board?item=${item.id}`;
+  const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : "");
+  return (
+    <div className="row wrap board-links" style={{ gap: 6, marginBottom: "0.8rem" }}>
+      <Link className="btn btn-sm" href={base} onClick={onNavigate}>
+        <LayoutDashboard size={14} /> Moodboard{mood?.blocks.length ? <span className="tiny muted"> · {count(mood.blocks.length, "card", "cards")}</span> : null}
+      </Link>
+      {withCues && (
+        <Link className="btn btn-sm" href={`${base}&tab=cues`} onClick={onNavigate}>
+          <ListOrdered size={14} /> Cue cards{cues?.blocks.length ? <span className="tiny muted"> · {clock(runTimes(cues.blocks).total)}</span> : null}
+        </Link>
+      )}
+    </div>
+  );
 }

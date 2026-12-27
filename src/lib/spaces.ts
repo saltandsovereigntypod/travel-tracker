@@ -13,7 +13,8 @@ export type ModuleId =
   | "map"
   | "notes"
   | "photos"
-  | "scrapbook";
+  | "scrapbook"
+  | "board";
 
 export interface ModuleDef {
   id: ModuleId;
@@ -36,6 +37,7 @@ export const MODULES: ModuleDef[] = [
   { id: "scrapbook", label: "Scrapbook", description: "A printable keepsake of it all", slug: "scrapbook" },
   { id: "flights", label: "Getting around", description: "Flights, trains, buses, ferries, rental cars, rides and drives", slug: "flights" },
   { id: "stays", label: "Stays", description: "Hotels, rentals and places to stay", slug: "stays" },
+  { id: "board", label: "Board", description: "A pinboard for research, inspiration, pictures and links, joined with arrows", slug: "board" },
 ];
 
 export const moduleDef = (id: string) => MODULES.find((m) => m.id === id);
@@ -97,6 +99,7 @@ export const TEMPLATES: SpaceTemplate[] = [
     modules: [
       { id: "today" },
       { id: "ideas", label: "Inspiration" },
+      { id: "board", label: "Moodboard" },
       { id: "itinerary", label: "Schedule" },
       { id: "budget" },
       { id: "packing", label: "To-dos" },
@@ -118,6 +121,7 @@ export const TEMPLATES: SpaceTemplate[] = [
     modules: [
       { id: "today" },
       { id: "ideas", label: "Episode ideas" },
+      { id: "board", label: "Research wall" },
       { id: "itinerary", label: "Calendar" },
       { id: "packing", label: "Checklists" },
       { id: "budget", label: "Money" },
